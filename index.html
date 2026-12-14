@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OS Visualizer</title><meta name="description" content="Map a folder of Markdown files and find broken links before moving your work.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Arial,sans-serif}main{width:min(90%,1400px);margin:auto}header,nav,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header,footer{padding:22px 0;border-bottom:1px solid}header b{font-size:clamp(17px,2vw,26px);letter-spacing:-.055em}a{color:inherit;text-underline-offset:4px}button,.btn,summary,label.btn{font: bold 15px Arial;cursor:pointer;color:var(--ink);background:none;border:1px solid;padding:13px 18px;text-decoration:none;display:inline-block}.hot{color:var(--bg);background:var(--ink);border-color:var(--ink)}button:hover,.btn:hover,summary:hover{background:var(--pop);color:var(--on)}:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+.hero{display:grid;grid-template-columns:46% 54%;align-items:center;padding:5vw 0;min-height:65vh}h1,h2,p{margin:0}h1{font:normal clamp(60px,7.4vw,120px)/.94 Georgia;letter-spacing:-.065em}.intro p{max-width:39ch;margin:26px 6% 26px 0;font-size:clamp(17px,1.45vw,23px)}svg{display:block;width:100%;overflow:visible}.art{position:relative}.art svg{animation:enter .7s both}@keyframes enter{from{opacity:.82;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+section{border-top:2px solid;padding:26px 0 48px}h2{font:normal clamp(35px,4vw,68px)/1 Georgia;letter-spacing:-.05em}.work{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4vw;margin-top:32px}textarea{display:block;width:100%;height:285px;background:transparent;color:inherit;border:1px solid;padding:15px;font:15px/1.6 monospace;resize:vertical}.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}small,.micro,footer{font:14px/1.55 monospace}.row{padding:14px 0;border-top:1px solid;overflow-wrap:anywhere}.row strong{display:block;font-size:21px;letter-spacing:-.03em}#status{font-weight:bold;padding-bottom:16px}#results{min-width:0}.mark{background:var(--pop);color:var(--on);padding:3px 7px;display:inline-block;font:bold 13px monospace}details{margin-top:20px}details p{max-width:75ch;margin:16px 0}footer{border-top:1px solid;border-bottom:0;margin-bottom:24px}@media(max-width:760px){header{gap:12px}.hero,.work{grid-template-columns:100%}.hero{padding:42px 0 22px;gap:28px}h1{font-size:clamp(49px,12vw,82px)}.work{gap:28px}nav{gap:14px}.bar{gap:20px}button,.btn{padding:12px}textarea{font-size:16px}}
+body{--bg:#101c29;--ink:#e0f0ef;--pop:#bcf963;--on:#102132}i{color:var(--pop)}.art{background:radial-gradient(#88bab733 1px,transparent 1px) 0 0/19px 19px}#graph g{cursor:pointer}#graph g:hover text,#graph g:focus text{fill:#bcf963}#graph g:focus{outline:none}#graph g:focus circle{stroke:white;stroke-width:4}#graph path{animation:trace 1.3s ease-out}@keyframes trace{from{stroke-dasharray:1 500;stroke-dashoffset:100}}#pick{max-width:100%}</style>
+<main><header><b>OS Visualizer</b><nav><a href="https://github.com/jtcorthorn/os-visualizer">GitHub ↗</a><a class="btn" href="https://github.com/jtcorthorn/os-visualizer/archive/refs/tags/v1.0.0.zip">Download ZIP ↓</a></nav></header>
+<div class="hero"><div class="intro"><h1>Where does<br>this <i>lead?</i></h1><p>Follow the links between your notes. Spot a missing file, then compare the map after a move.</p><a class="btn hot" href="#tool">Explore the map ↓</a></div><div class="art"><svg id="graph" viewBox="0 0 600 500" aria-label="Interactive file map"></svg><small>Orange indicates a missing file. Select a node to recenter. Up to seven nodes shown.</small></div></div>
+<section id="tool"><div class="bar"><h2>Explore the map</h2><button id="save">Export JSON ↓</button></div>
+<div class="work"><div><label for="input">Edit the example or replace it with your own JSON.</label><div class="tools"><button id="load">Open JSON</button><input type="file" hidden id="file" accept=".json"><button id="reset">Reset</button></div><textarea spellcheck="false" id="input">{
+  &quot;Home.md&quot;: [
+    &quot;Research/Field.md&quot;,
+    &quot;Design.md&quot;,
+    &quot;Launch.md&quot;
+  ],
+  &quot;Research/Field.md&quot;: [
+    &quot;Design.md&quot;,
+    &quot;Photos.md&quot;
+  ],
+  &quot;Design.md&quot;: [
+    &quot;Launch.md&quot;
+  ],
+  &quot;Launch.md&quot;: [
+    &quot;Home.md&quot;
+  ]
+}</textarea><small>Processed in this tab. Nothing is uploaded.</small></div>
+<div id="results"><div id="status" role="status"></div><div id="output"></div></div></div>
+<details><summary>Format &amp; limits</summary><p>Use a JSON object with file paths as keys and arrays of root-relative destinations as values. Or choose a small folder in Chrome. Pin a baseline, edit or import again, and compare file names and links.</p><p>Folder import reads up to 150 Markdown files and 5 MB. It recognizes simple relative Markdown links ending in .md, ignoring anchors and web URLs. Code blocks may yield false matches. Paths are case-sensitive. Renames appear as removal and addition. The folder stays unchanged.</p><p>Replace Photos.md with Design.md. The missing count should drop to zero.</p></details></section><footer><span>Fictional sample · v1.0.0 · MIT</span><a href="https://github.com/jtcorthorn/os-visualizer#readme">Read the guide ↗</a></footer></main>
+<script>
+const $=id=>document.getElementById(id),input=$('input'),original=input.value,output=$('output'),save=$('save');
+let data;
+function row(tag,title,detail){let r=document.createElement('div');r.className='row';for(let [node,text] of [['span',tag],['strong',title],['div',detail]]){let el=document.createElement(node);el.textContent=text;if(node==='span')el.className='mark';r.append(el)}output.append(r)}
+function check(ok,msg){if(!ok)throw Error(msg)}
+
+let baseline=null;
+const folder=document.createElement('input');folder.type='file';folder.webkitdirectory=true;folder.multiple=true;
+const controls=document.querySelector('.tools');
+function add(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;controls.append(b)}
+add('Open folder',()=>folder.click());
+folder.onchange=async()=>{
+ let files=[...folder.files].filter(f=>/\.md$/i.test(f.name));folder.value='';
+ if(!files.length||files.length>150||files.reduce((s,f)=>s+f.size,0)>5000000)return alert('Choose 1 to 150 Markdown files under 5 MB.');
+ let map=Object.create(null);
+ for(let f of files){
+ let name=f.webkitRelativePath.split('/').slice(1).join('/');map[name]=[];
+ for(let [,url] of (await f.text()).matchAll(/(?<!!)\]\(([^()\s#]+\.md)(?:#[^)]*)?\)/gi)){
+ if(/^(\/|[a-z]+:)/i.test(url))continue;
+ let parts=name.split('/').slice(0,-1);
+ try{url=decodeURIComponent(url)}catch{}
+ for(let part of url.split('/')){if(part==='..'&&parts.length&&parts.at(-1)!=='..')parts.pop();else if(part!=='.')parts.push(part)}
+ map[name].push(parts.join('/'))
+ }}
+ input.value=JSON.stringify(map,null,2);render()
+};
+add('Pin baseline',()=>{if(!save.disabled){baseline=data.files;render()}});
+add('Clear baseline',()=>{baseline=null;render()});
+function parse(s){
+ let m=JSON.parse(s);check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length,'Enter a nonempty path object.');
+ let keys=Object.keys(m),edges=[];
+ for(let k of keys){check(k.trim()&&Array.isArray(m[k])&&m[k].every(x=>typeof x==='string'&&x.trim()),'Each file needs a list of destination paths.');for(let x of new Set(m[k]))edges.push([k,x])}
+ let nodes=[...new Set([...keys,...edges.map(x=>x[1])])],missing=nodes.filter(x=>!keys.includes(x));
+ check(nodes.length<=250&&edges.length<=1500,'Use up to 250 nodes and 1,500 links.');
+ let delta=null;
+ if(baseline){let diff=(a,b)=>a.filter(x=>!b.includes(x)),old=Object.keys(baseline),links=o=>Object.entries(o).flatMap(([k,v])=>[...new Set(v)].map(x=>JSON.stringify([k,x])));
+ delta={added:diff(keys,old),removed:diff(old,keys),newLinks:diff(links(m),links(baseline)).map(JSON.parse),lostLinks:diff(links(baseline),links(m)).map(JSON.parse)};
+ for(let [k,v] of Object.entries(delta))row(k,String(v.length),v.map(x=>Array.isArray(x)?x.join(' → '):x).join(', '))}
+ let pick=document.createElement('select');pick.id='pick';pick.setAttribute('aria-label','Inspect a file');for(let n of nodes)pick.add(new Option(n,n));output.append(pick);
+ let detail=document.createElement('div');detail.className='row';output.append(detail);
+ function focus(n){
+ pick.value=n;let inc=edges.filter(x=>x[1]===n).map(x=>x[0]);detail.textContent='Linked from '+(inc.join(', ')||'nowhere')+' · Links to '+(m[n]?.join(', ')||'none');
+ let g=$('graph');g.replaceChildren();function draw(t,attrs,parent=g){let el=document.createElementNS(g.namespaceURI,t);for(let [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent.append(el);return el}
+ let around=[...new Set([...inc,...(m[n]||[])])].filter(x=>x!==n),list=[n,...around,...nodes.filter(x=>x!==n&&!around.includes(x))].slice(0,7);
+ let pos=list.map((x,i)=>i?[300+198*Math.cos((i-1)*6.283/(list.length-1)-1.57),245+174*Math.sin((i-1)*6.283/(list.length-1)-1.57)]:[300,245]);
+ for(let r of [78,174,220])draw('circle',{cx:300,cy:245,r,fill:'none',stroke:'#375361','stroke-dasharray':'3 6'});
+ for(let [a,b] of edges){let p=pos[list.indexOf(a)],q=pos[list.indexOf(b)];if(!p||!q)continue;let [x,y]=p,[u,v]=q;draw('path',{d:'M'+x+' '+y+' Q'+((x+u)/2+32)+' '+((y+v)/2-25)+' '+u+' '+v,stroke:missing.includes(b)?'#ff9564':a===n||b===n?'#bcf963':'#62879b',fill:'none','stroke-width':2})}
+ list.forEach((x,i)=>{let [cx,cy]=pos[i],color=missing.includes(x)?'#ff9564':i?'#e0f0ef':'#bcf963',z=draw('g',{role:'button',tabindex:0,'aria-label':x});z.onclick=()=>focus(x);z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();focus(x);g.querySelector('g').focus()}};
+ draw('circle',{cx,cy,r:i?20:38,fill:'#101c29',stroke:color,'stroke-width':2},z);draw('circle',{cx,cy,r:i?9:24,fill:color},z);
+ let label=x.split('/').pop();draw('text',{x:cx,y:cy+(i?46:66),'text-anchor':'middle',fill:color,style:'font: bold 20px monospace;paint-order:stroke;stroke:#101c29;stroke-width:6px'},z).textContent=(label.length>13?label.slice(0,11)+'…':label)})
+ }
+ pick.onchange=()=>focus(pick.value);focus(keys[0]);for(let x of missing)row('Missing',x,edges.filter(e=>e[1]===x).map(e=>e[0]).join(', '));
+ return [keys.length+' files · '+missing.length+' missing · '+edges.length+' links',{files:m,missing,delta}]
+}
+function render(){output.replaceChildren();save.disabled=true;document.querySelector(".art").style.visibility="hidden";try{check(input.value.trim(),'Add some data to start.');check(input.value.length<=500000,'Use a smaller sample (500,000 characters max).');let [msg,result]=parse(input.value);data=result;$('status').textContent=msg;document.querySelector(".art").style.visibility="visible";save.disabled=false}catch(e){output.replaceChildren();$('status').textContent=e.message}}
+input.oninput=render;$('reset').onclick=()=>{baseline=null;input.value=original;render()};$('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>2000000)return alert('Choose a file under 2 MB.');input.value=await f.text();render()};
+save.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='os-visualizer.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};render()
+</script></html>
